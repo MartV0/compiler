@@ -239,27 +239,30 @@ fn expression2<'a, E: ParseError<&'a str> + 'a>(i: &'a str) -> IResult<&'a str, 
 /// all unary expressions: & * !
 fn expression1<'a, E: ParseError<&'a str> + 'a>(i: &'a str) -> IResult<&'a str, Expression, E> {
     alt((
-        array_subscript,
         unary_expression(unary_operator, expression1),
-        expression_simple,
+        // Also parses a simple expression
+        array_subscript,
     ))(i)
 }
 
-/// Parse array subscripting
+/// Parse array subscripting, or a simple expression
 fn array_subscript<'a, E: ParseError<&'a str> + 'a>(i: &'a str) -> IResult<&'a str, Expression, E> {
-    map(
+    let (mut i, mut expr) = expression_simple(i)?;
+    // while loop because we can have multiple successive array subscripts
+    while let Ok((i2, (_, _, index, _, _, _))) =
         tuple((
-            expression_simple,
             tag("["),
-            optional_ws,
+            optional_ws::<E>,
             expression,
-            optional_ws,
+            optional_ws::<E>,
             tag("]"),
-        )),
-        |(array, _, _, index, _, _)| {
-            Expression::BinaryOp(Operator::ArraySubScript, Box::new(Expr(array)), Box::new(Expr(index)))
-        },
-    )(i)
+            optional_ws::<E>,
+        ))(i)
+    {
+        i = i2;
+        expr = Expression::BinaryOp(Operator::ArraySubScript, Box::new(Expr(expr)), Box::new(Expr(index)));
+    }
+    return Ok((i, expr));
 }
 
 /// Parse unary operators
@@ -536,6 +539,38 @@ mod tests {
                             Operator::Addition,
                             Box::new(Expr(Expression::Var("c".to_string()))),
                             Box::new(Expr(Expression::Var("d".to_string()))),
+                        )))
+                    )))
+                )
+            ))
+        )
+    }
+
+    #[test]
+    fn test_array_subscript2() {
+        let test_string = "&a[c+d][e+f]";
+        let res: IResult<_, _, Error<_>> = expression(&test_string);
+        assert_eq!(
+            res,
+            Ok((
+                "",
+                Expression::UnaryOp(
+                    UnaryOperator::AddressOf,
+                    Box::new(Expr(Expression::BinaryOp(
+                        Operator::ArraySubScript,
+                        Box::new(Expr(Expression::BinaryOp(
+                            Operator::ArraySubScript,
+                            Box::new(Expr(Expression::Var("a".to_string()))),
+                            Box::new(Expr(Expression::BinaryOp(
+                                Operator::Addition,
+                                Box::new(Expr(Expression::Var("c".to_string()))),
+                                Box::new(Expr(Expression::Var("d".to_string()))),
+                            )))
+                        ))),
+                        Box::new(Expr(Expression::BinaryOp(
+                            Operator::Addition,
+                            Box::new(Expr(Expression::Var("e".to_string()))),
+                            Box::new(Expr(Expression::Var("f".to_string()))),
                         )))
                     )))
                 )
