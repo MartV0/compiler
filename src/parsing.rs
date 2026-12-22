@@ -3,7 +3,7 @@ use crate::abstract_syntax_tree::{self, Expr, Type, Variable, Operator, UnaryOpe
 use nom::{
     Err, IResult, Parser,
     branch::alt,
-    bytes::complete::{tag, take_while1},
+    bytes::complete::{tag, take_while, take_while1},
     character::complete::satisfy,
     combinator::{all_consuming, map, opt, peek, value},
     error::ParseError,
@@ -56,7 +56,7 @@ fn whitespace<'a, E: ParseError<&'a str> + 'a>(i: &'a str) -> IResult<&'a str, (
 /// Parse a single comment
 fn parse_comment<'a, E: ParseError<&'a str> + 'a>(i: &'a str) -> IResult<&'a str, &'a str, E> {
     let (i, _) = tag("//")(i)?;
-    let (i, comment) = take_while1(move |c| c != '\n')(i)?;
+    let (i, comment) = take_while(move |c| c != '\n')(i)?;
     let (i, _) = tag("\n")(i)?;
     Ok((i, comment))
 }
