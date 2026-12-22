@@ -1,4 +1,5 @@
 #![cfg(test)]
+use std::io::ErrorKind::ExecutableFileBusy;
 use rand::distr::{Alphanumeric, SampleString};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -8,6 +9,8 @@ use std::process::{Command, Output};
 use crate::assembling::assemble;
 use crate::compiling::CompilationResult;
 use crate::linking;
+
+static RETRY_LIMIT: u32 = 200;
 
 fn test_full_compiler(program: &str, args: Vec<&str>) -> Result<Output, std::io::Error> {
     let temp_file = &random_file_name();
@@ -26,7 +29,13 @@ pub fn test_assembler(input: CompilationResult) -> Result<Output, std::io::Error
 fn test_executable(path: &Path, args: Vec<&str>) -> Result<Output, std::io::Error> {
     let executable = PermissionsExt::from_mode(0o700);
     fs::set_permissions(path, executable)?;
-    Command::new(path).args(args).output()
+    let mut output = Command::new(path).args(&args).output();
+    let mut retries = 0;
+    while let Err(error) = &output && error.kind() == ExecutableFileBusy && retries < RETRY_LIMIT {
+        retries += 1;
+        output = Command::new(path).args(&args).output();
+    }
+    return output;
 }
 
 fn random_file_name() -> PathBuf {
