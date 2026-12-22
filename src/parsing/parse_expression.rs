@@ -35,6 +35,7 @@ pub fn literal<'a, E: ParseError<&'a str> + 'a>(
     i: &'a str,
 ) -> IResult<&'a str, Literal, E> {
     alt((
+        value(Literal::Null, tag("NULL")),
         value(Literal::Bool(true), tag("True")),
         value(Literal::Bool(false), tag("False")),
         map(string_literal, Literal::String),

@@ -63,7 +63,8 @@ pub enum Literal {
     Bool(bool),
     Int(i64),
     String(String),
-    Char(u8)
+    Char(u8),
+    Null
 }
 
 // type Exp = Expression<Exp>;

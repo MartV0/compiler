@@ -77,6 +77,9 @@ fn compile_literal(literal: ast::Literal, output: &mut CompilationResult) {
             let val = if b { 1 } else { 0 };
             output.code.push(Push(Immediate(Literal(val))))
         }
+        ast::Literal::Null => {
+            output.code.push(Push(Immediate(Literal(0))))
+        }
         ast::Literal::Int(i) => {
             // Seems like push and pop are always 64 bit?
             // https://stackoverflow.com/questions/43435764/64-bit-mode-does-not-support-32-bit-push-and-pop-instructions
