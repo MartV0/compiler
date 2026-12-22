@@ -5,6 +5,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::env::set_var;
 
 use crate::assembling::assemble;
 use crate::compiling::CompilationResult;
@@ -306,6 +307,20 @@ mod tests {
         } = test_full_compiler(program, vec!["Hello", "echo!"]).expect("failed to execute program");
         assert_eq!(status.code(), Some(0));
         assert_eq!(stdout, "Hello echo!\n".as_bytes().to_vec());
+        assert_eq!(stderr, vec![]);
+    }
+
+    #[test]
+    fn test_env() {
+        let program = include_str!("../test_programs/EnvTest.poo");
+        unsafe { set_var("test_env_variable", "test_value"); }
+        let Output {
+            status,
+            stdout,
+            stderr,
+        } = test_full_compiler(program, vec![]).expect("failed to execute program");
+        assert_eq!(status.code(), Some(0));
+        assert_eq!(stdout, "test_value".as_bytes().to_vec());
         assert_eq!(stderr, vec![]);
     }
 }

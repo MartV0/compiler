@@ -55,12 +55,23 @@ fn compile_program(program: Program, output: &mut CompilationResult) {
         Pop(Register(R14)),
         // Top of the stack now contains the first entry from argv
         // But because we want to to give a pointer to a pointer as argument, we
-        // move want to use rsp directly instead of popping, as popping would 
+        // want to use rsp directly instead of popping, as popping would 
         // result in the first argument in argv, instead of the entire list
         Mov(Register(R15), Register(RSP)),
+        // Environment variables pointers are located directly after argv list.
+        // Pointers to strings of format "VAR=VALUE", list terminated with null
+        // Begins at 16+8*argc+%rsp (but -8 as we have already popped argc)
+        Mov(Register(R13), Immediate(Literal(8))),
+        // TODO: probably shouldn't be using signed multiplication here
+        IMul(Register(R13), Register(R14)),
+        Add(Register(R13), Immediate(Literal(8))),
+        Add(Register(R13), Register(RSP)),
         // Push argc && argv
         Push(Register(R14)),
         Push(Register(R15)),
+        // move envp value into the global variable
+        Mov(Register(R11), Immediate(Label(format_variable_label("envp"), SegmentType::Data))),
+        Mov(Indirect(R11), Register(R13)),
         // Call the main function
         Call(Immediate(Label(MAIN_LABEL.to_string(), SegmentType::Text))),
         //	Move return value of main into exit code argument

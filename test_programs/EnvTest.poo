@@ -1,0 +1,4 @@
+Int main(Int argc, &&Char argv) {
+    print(get_env("test_env_variable"));
+    return 0;
+}
